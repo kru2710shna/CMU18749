@@ -61,14 +61,18 @@ or new required network connection.
 Recovery is deliberately opt-in:
 
 - The RM must receive `--auto-recovery`. Without it, Milestone 4 remains manual.
-- An LFD must receive `--recovery-command ...` as its final option. Without it,
-  that LFD behaves exactly as it did in Milestones 1-4.
+- An LFD must receive either the standard `--auto-recovery` configuration or
+  `--recovery-command ...` as its final option. Without either one, that LFD
+  behaves exactly as it did in Milestones 1-4.
 - The command is an argument list executed with `shell=False`, so spaces,
   addresses, and paths are not interpreted as shell syntax.
 - The RM assigns one epoch per observed failure and retries it until membership
   returns. The LFD ignores a retry while its launched process is still alive.
   A launch error is logged rather than crashing the LFD; the next RM retry can
   try again.
+- If an LFD process is restarted while its server is still running, it probes
+  the server with the normal heartbeat protocol before honoring recovery. This
+  removes the registration race and consistently avoids launching a duplicate.
 - Rejoining membership does not make a replica ready. The existing Milestone 4
   state transfer runs unchanged. In passive mode a recovered old primary comes
   back as a backup because the replacement primary remains elected.
@@ -152,6 +156,12 @@ To inject a fault in either launcher, focus an `SN` pane/console and press
 `SN-recovered` pane/console. Press `Ctrl-C` there to reinject a fault into the
 recovered replica. Clients continue running throughout.
 
+For standalone LFD commands on any supported desktop OS, add
+`--recovery-terminal separate`. Recovered servers open in a new Windows
+console, macOS Terminal.app window, or installed Linux terminal emulator. On a
+headless Linux host, recovery safely falls back to the LFD terminal rather than
+failing. macOS may ask for Terminal automation permission on first use.
+
 ### Demo on four separate machines (Windows/macOS/Linux)
 
 Use one console per physical machine. All machines need the same checkout and
@@ -213,7 +223,7 @@ uses RM port 6100 by default. Substitute `N`, mode, sacred IP, and the replica
 machine's public IP:
 
 ```text
-python src/local_fault_detector.py --lfd-id LFDN --replica-id SN --server-host 127.0.0.1 --server-port 500N --heartbeat-freq 1 --gfd-host <SACRED_IP> --gfd-port 6000 --replica-public-host <REPLICA_IP> --auto-recovery --replication-mode <active|passive>
+python src/local_fault_detector.py --lfd-id LFDN --replica-id SN --server-host 127.0.0.1 --server-port 500N --heartbeat-freq 1 --gfd-host <SACRED_IP> --gfd-port 6000 --replica-public-host <REPLICA_IP> --auto-recovery --replication-mode <active|passive> --recovery-terminal separate
 ```
 
 Launch the initial replica with the existing `server_replica.py` command.
@@ -221,6 +231,8 @@ Clients use the existing Milestone 4 commands. Non-default deployments can add
 `--rm-host`, `--rm-port`, `--checkpoint-freq`, or `--state-transfer-delay`.
 The original `--recovery-command <executable> ...` remains available as an
 advanced override for custom process managers; it must be the final LFD option.
+When an LFD itself is restarted, it relaunches the server only if a protocol
+heartbeat confirms that no healthy local replica is already running.
 
 ## Milestone 4
 

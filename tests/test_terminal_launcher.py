@@ -110,6 +110,118 @@ class TerminalLauncherTests(unittest.TestCase):
         )
         child.wait.assert_called_once_with()
 
+    def test_macos_backend_opens_terminal_and_waits(self):
+        completed = mock.Mock(returncode=0)
+        with mock.patch.object(
+            launch_component_terminal.sys,
+            "platform",
+            "darwin",
+        ), mock.patch.object(
+            launch_component_terminal.subprocess,
+            "run",
+            return_value=completed,
+        ) as run:
+            result = launch_component_terminal.run_macos(
+                "S1-recovered",
+                ["python3", "server replica.py"],
+            )
+
+        self.assertEqual(result, 0)
+        argv = run.call_args.args[0]
+        self.assertEqual(argv[0], "osascript")
+        self.assertIn("S1-recovered", argv)
+        self.assertIn("'server replica.py'", argv[-1])
+        self.assertTrue(run.call_args.kwargs["check"])
+
+    def test_linux_backend_uses_waiting_terminal_process(self):
+        completed = mock.Mock(returncode=0)
+
+        def find_terminal(name):
+            if name == "gnome-terminal":
+                return "/usr/bin/gnome-terminal"
+            return None
+
+        with mock.patch.object(
+            launch_component_terminal.sys,
+            "platform",
+            "linux",
+        ), mock.patch.dict(
+            launch_component_terminal.os.environ,
+            {"DISPLAY": ":0"},
+            clear=False,
+        ), mock.patch.object(
+            launch_component_terminal.shutil,
+            "which",
+            side_effect=find_terminal,
+        ), mock.patch.object(
+            launch_component_terminal.subprocess,
+            "run",
+            return_value=completed,
+        ) as run:
+            result = launch_component_terminal.run_linux(
+                "S2-recovered",
+                ["python3", "server_replica.py"],
+            )
+
+        self.assertEqual(result, 0)
+        argv = run.call_args.args[0]
+        self.assertEqual(argv[0], "/usr/bin/gnome-terminal")
+        self.assertIn("--wait", argv)
+        self.assertIn("S2-recovered", argv)
+        self.assertTrue(run.call_args.kwargs["check"])
+
+    def test_auto_backend_falls_back_without_crashing_recovery(self):
+        with mock.patch.object(
+            launch_component_terminal.os,
+            "name",
+            "posix",
+        ), mock.patch.object(
+            launch_component_terminal.sys,
+            "platform",
+            "linux",
+        ), mock.patch.object(
+            launch_component_terminal,
+            "run_linux",
+            side_effect=OSError("no display"),
+        ), mock.patch.object(
+            launch_component_terminal,
+            "run_current",
+            return_value=0,
+        ) as current:
+            result = launch_component_terminal.run_auto(
+                "S3-recovered",
+                ["python3", "server_replica.py"],
+            )
+
+        self.assertEqual(result, 0)
+        current.assert_called_once_with(["python3", "server_replica.py"])
+
+    def test_linux_server_exit_does_not_bypass_rm_with_direct_relaunch(self):
+        terminal_exit = subprocess.CalledProcessError(130, ["terminal"])
+        with mock.patch.object(
+            launch_component_terminal.os,
+            "name",
+            "posix",
+        ), mock.patch.object(
+            launch_component_terminal.sys,
+            "platform",
+            "linux",
+        ), mock.patch.object(
+            launch_component_terminal,
+            "run_linux",
+            side_effect=terminal_exit,
+        ), mock.patch.object(
+            launch_component_terminal,
+            "run_current",
+        ) as current:
+            with self.assertRaises(subprocess.CalledProcessError):
+                launch_component_terminal.run_auto(
+                    "S1-recovered",
+                    ["python3", "server_replica.py"],
+                )
+
+        current.assert_not_called()
+
     def test_tmux_backend_opens_window_and_waits_for_pane_to_close(self):
         opened = mock.Mock(returncode=0, stdout="%9\n")
         pane_exists = mock.Mock(returncode=0, stdout="%9\n")

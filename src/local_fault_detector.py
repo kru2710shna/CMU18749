@@ -63,6 +63,7 @@ def build_standard_recovery_command(
     rm_port: int = 6100,
     checkpoint_freq: float = 2.0,
     state_transfer_delay: float = 3.0,
+    recovery_terminal: str = "same",
 ) -> list:
     """Build the normal co-located server command without duplicated CLI data.
 
@@ -93,6 +94,22 @@ def build_standard_recovery_command(
     ]
     if replication_mode == "passive":
         command.extend(["--checkpoint-freq", str(checkpoint_freq)])
+
+    if recovery_terminal == "separate":
+        terminal_helper = (
+            Path(__file__).resolve().parents[1]
+            / "launch_component_terminal.py"
+        )
+        command = [
+            sys.executable,
+            "-u",
+            str(terminal_helper),
+            "--backend",
+            "auto",
+            "--title",
+            f"{replica_id}-recovered",
+            *command,
+        ]
     return command
 
 
@@ -105,11 +122,17 @@ class ReplicaRecoveryAgent:
         replica_id: str,
         command: list,
         pid_file: str = None,
+        server_host: str = None,
+        server_port: int = None,
+        probe_timeout_sec: float = 1.0,
     ):
         self.lfd_id = lfd_id
         self.replica_id = replica_id
         self.command = list(command)
         self.pid_file = Path(pid_file) if pid_file is not None else None
+        self.server_host = server_host
+        self.server_port = server_port
+        self.probe_timeout_sec = probe_timeout_sec
         self._lock = threading.Lock()
         self._process = None
         self._last_epoch = None
@@ -122,6 +145,21 @@ class ReplicaRecoveryAgent:
                     self.lfd_id,
                     f"Ignored duplicate recovery epoch {recovery_epoch} for "
                     f"{self.replica_id}; PID {self._process.pid} is running.",
+                    category="lifecycle",
+                )
+                return
+
+            # An LFD can be restarted while its server process is still
+            # healthy. Previously, recovery-agent registration raced the
+            # first MEMBER_ADD: sometimes the RM request arrived first and
+            # launched a duplicate, and sometimes membership won. Probe the
+            # actual replica protocol before every untracked launch so both
+            # orders deterministically preserve an already-running server.
+            if self._replica_is_alive():
+                log_utils.log(
+                    self.lfd_id,
+                    f"Ignored recovery epoch {recovery_epoch} for "
+                    f"{self.replica_id}; the local replica is already alive.",
                     category="lifecycle",
                 )
                 return
@@ -160,6 +198,39 @@ class ReplicaRecoveryAgent:
                     f"{error}; waiting for the RM retry.",
                     category="failure",
                 )
+
+    def _replica_is_alive(self) -> bool:
+        """Confirm the configured endpoint speaks this replica's protocol."""
+        if self.server_host is None or self.server_port is None:
+            return False
+
+        probe_count = 0
+        try:
+            with net_utils.connect_to_server(
+                self.server_host,
+                self.server_port,
+            ) as sock:
+                sock.settimeout(self.probe_timeout_sec)
+                protocol.send_line(
+                    sock,
+                    protocol.build_heartbeat(
+                        self.lfd_id,
+                        self.replica_id,
+                        probe_count,
+                    ),
+                )
+                line = protocol.receive_line(sock)
+                if not line:
+                    return False
+                reply = protocol.parse_message(line)
+                return (
+                    reply["type"] == protocol.ALIVE
+                    and reply["replica_id"] == self.replica_id
+                    and reply["lfd_id"] == self.lfd_id
+                    and reply["heartbeat_count"] == probe_count
+                )
+        except (OSError, ValueError):
+            return False
 
 
 class GFDLink:
@@ -519,6 +590,13 @@ def main() -> None:
         default=3.0,
         help="Recovered server state-transfer delay (default: 3).",
     )
+    parser.add_argument(
+        "--recovery-terminal",
+        choices=["same", "separate"],
+        default="same",
+        help="For --auto-recovery, show the recovered server in this LFD "
+             "terminal or a separate native terminal window (default: same).",
+    )
     args = parser.parse_args()
 
     if args.heartbeat_freq <= 0:
@@ -532,6 +610,9 @@ def main() -> None:
 
     if not args.auto_recovery and args.replication_mode is not None:
         raise SystemExit("--replication-mode on an LFD requires --auto-recovery.")
+
+    if not args.auto_recovery and args.recovery_terminal != "same":
+        raise SystemExit("--recovery-terminal requires --auto-recovery.")
 
     if args.checkpoint_freq <= 0:
         raise SystemExit("--checkpoint-freq must be positive.")
@@ -549,6 +630,7 @@ def main() -> None:
             rm_port=args.rm_port,
             checkpoint_freq=args.checkpoint_freq,
             state_transfer_delay=args.state_transfer_delay,
+            recovery_terminal=args.recovery_terminal,
         )
 
     if args.recovery_pid_file is not None and recovery_command is None:
@@ -582,6 +664,11 @@ def main() -> None:
                 args.replica_id,
                 recovery_command,
                 pid_file=args.recovery_pid_file,
+                server_host=args.server_host,
+                server_port=args.server_port,
+                probe_timeout_sec=(
+                    args.heartbeat_freq * _TIMEOUT_MULTIPLIER
+                ),
             )
         if args.gfd_host is not None and args.gfd_port is not None:
             replica_public_host = args.replica_public_host or net_utils.local_ip_toward(args.gfd_host)

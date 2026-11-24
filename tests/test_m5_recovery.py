@@ -228,6 +228,64 @@ class RecoveryAgentTests(unittest.TestCase):
             "1.5",
         )
 
+    def test_standard_command_can_open_a_separate_native_terminal(self):
+        command = local_fault_detector.build_standard_recovery_command(
+            "S1",
+            5001,
+            "active",
+            "192.0.2.10",
+            recovery_terminal="separate",
+        )
+
+        self.assertEqual(Path(command[2]).name, "launch_component_terminal.py")
+        self.assertEqual(command[command.index("--backend") + 1], "auto")
+        self.assertIn("server_replica.py", [Path(value).name for value in command])
+
+    def test_restarted_lfd_does_not_relaunch_an_alive_replica(self):
+        agent = local_fault_detector.ReplicaRecoveryAgent(
+            "LFD1",
+            "S1",
+            ["python", "server_replica.py"],
+            server_host="127.0.0.1",
+            server_port=5001,
+        )
+
+        with mock.patch.object(
+            agent,
+            "_replica_is_alive",
+            return_value=True,
+        ), mock.patch.object(
+            local_fault_detector.subprocess,
+            "Popen",
+        ) as popen:
+            agent.recover(8)
+
+        popen.assert_not_called()
+
+    def test_alive_probe_requires_matching_replica_heartbeat_reply(self):
+        agent = local_fault_detector.ReplicaRecoveryAgent(
+            "LFD2",
+            "S2",
+            ["python", "server_replica.py"],
+            server_host="127.0.0.1",
+            server_port=5002,
+        )
+        sock = mock.MagicMock()
+        sock.__enter__.return_value = sock
+
+        with mock.patch.object(
+            local_fault_detector.net_utils,
+            "connect_to_server",
+            return_value=sock,
+        ), mock.patch.object(
+            local_fault_detector.protocol,
+            "receive_line",
+            return_value=protocol.build_alive("S2", "LFD2", 0),
+        ):
+            self.assertTrue(agent._replica_is_alive())
+
+        sock.settimeout.assert_called_once_with(1.0)
+
     def test_duplicate_request_does_not_launch_duplicate_process(self):
         process = mock.Mock(pid=1234)
         process.poll.return_value = None
