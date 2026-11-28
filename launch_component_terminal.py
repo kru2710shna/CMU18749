@@ -126,6 +126,12 @@ def run_linux(title: str, command: list) -> int:
     result = subprocess.run(
         _linux_terminal_command(title, command),
         check=True,
+        # Virtualized Linux desktops can emit libEGL/Mesa diagnostics while
+        # creating the terminal window. They belong to the emulator, not the
+        # recovered replica. The replica is attached to the emulator's new
+        # PTY, so suppressing these parent streams does not hide server logs.
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
     return result.returncode
 

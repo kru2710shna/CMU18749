@@ -169,6 +169,14 @@ class TerminalLauncherTests(unittest.TestCase):
         self.assertIn("--wait", argv)
         self.assertIn("S2-recovered", argv)
         self.assertTrue(run.call_args.kwargs["check"])
+        self.assertIs(
+            run.call_args.kwargs["stdout"],
+            subprocess.DEVNULL,
+        )
+        self.assertIs(
+            run.call_args.kwargs["stderr"],
+            subprocess.DEVNULL,
+        )
 
     def test_auto_backend_falls_back_without_crashing_recovery(self):
         with mock.patch.object(

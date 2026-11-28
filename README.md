@@ -160,7 +160,9 @@ For standalone LFD commands on any supported desktop OS, add
 `--recovery-terminal separate`. Recovered servers open in a new Windows
 console, macOS Terminal.app window, or installed Linux terminal emulator. On a
 headless Linux host, recovery safely falls back to the LFD terminal rather than
-failing. macOS may ask for Terminal automation permission on first use.
+failing. Linux terminal-emulator EGL/Mesa diagnostics are suppressed without
+hiding the recovered server's log. macOS may ask for Terminal automation
+permission on first use.
 
 ### Demo on four separate machines (Windows/macOS/Linux)
 
