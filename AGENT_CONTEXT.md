@@ -23,7 +23,7 @@ project/
     protocol.py               # message format (build/parse) + send/recv helpers
     net_utils.py              # generic TCP server/client socket helpers
     log_utils.py              # timestamped, color-coded console logging
-  run_demo.sh                 # tmux script: launches S1+LFD1+C1+C2+C3 in one window
+  scripts/run_demo.sh         # tmux script: launches S1+LFD1+C1+C2+C3 in one window
   README.md                   # milestone spec/checklist (already existed)
   The-Project.txt             # full semester project spec (already existed)
 ```
@@ -97,14 +97,14 @@ project/
 
 ## Demo tooling
 
-`run_demo.sh` (repo root) launches S1, LFD1, C1, C2, C3 as 5 tmux panes in one
+`scripts/run_demo.sh` launches S1, LFD1, C1, C2, C3 as 5 tmux panes in one
 window/screen, so the whole system is visible at once instead of juggling 5
 terminal windows. Each pane is still a real independent process (Ctrl-C in the
 S1 pane kills only S1, matching the rubric's manual fault-injection step).
 
 ```
-./run_demo.sh            # heartbeat_freq defaults to 1 second
-./run_demo.sh 0.5        # re-demo with a different heartbeat_freq
+./scripts/run_demo.sh            # heartbeat_freq defaults to 1 second
+./scripts/run_demo.sh 0.5        # re-demo with a different heartbeat_freq
 ```
 
 Requires `tmux` (`brew install tmux`). Mouse mode is enabled automatically so
@@ -131,7 +131,7 @@ python3 client.py --client-id C1 --server-host <SERVER_LAN_IP> --server-port 500
 Get the server machine's LAN IP with `ipconfig getifaddr en0` (macOS Wi-Fi).
 Both machines must be on the same network; some shared/campus Wi-Fi blocks
 device-to-device traffic — a personal hotspot is a reliable fallback.
-`run_demo.sh` is single-laptop only (hardcodes `localhost`); for two machines,
+`scripts/run_demo.sh` is single-laptop only (hardcodes `localhost`); for two machines,
 run the commands manually as above.
 
 ## Explicitly out of scope for M1 (do not add yet)

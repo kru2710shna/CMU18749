@@ -97,7 +97,7 @@ def build_standard_recovery_command(
 
     if recovery_terminal == "separate":
         terminal_helper = (
-            Path(__file__).resolve().parents[1]
+            Path(__file__).resolve().parent
             / "launch_component_terminal.py"
         )
         command = [

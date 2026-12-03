@@ -10,7 +10,7 @@ from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "src"))
 
 import launch_component_terminal
 
@@ -45,7 +45,7 @@ class TerminalLauncherTests(unittest.TestCase):
             "--recovery-command",
             sys.executable,
             "-u",
-            str(ROOT / "launch_component_terminal.py"),
+            str(ROOT / "src" / "launch_component_terminal.py"),
             "--backend",
             "windows",
             "--title",

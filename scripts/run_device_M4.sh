@@ -53,7 +53,7 @@ esac
 
 [[ "$MODE" == "active" || "$MODE" == "passive" ]] || usage
 
-PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 GFD_PORT="${GFD_PORT:-6000}"
 RM_PORT="${RM_PORT:-6100}"

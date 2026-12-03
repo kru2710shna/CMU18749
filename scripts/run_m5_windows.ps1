@@ -37,7 +37,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$ProjectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ProjectDir = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $PythonBin = if ($env:PYTHON_BIN) { $env:PYTHON_BIN } else { "python" }
 $ShellExe = (Get-Process -Id $PID).Path
 $Components = [System.Collections.Generic.List[object]]::new()
@@ -48,7 +48,7 @@ if (-not (Get-Command $PythonBin -ErrorAction SilentlyContinue)) {
 
 Get-ChildItem -LiteralPath (Join-Path $ProjectDir "src") -Filter "*.py" |
     ForEach-Object { & $PythonBin -m py_compile $_.FullName }
-& $PythonBin -m py_compile (Join-Path $ProjectDir "launch_component_terminal.py")
+& $PythonBin -m py_compile (Join-Path $ProjectDir "src\launch_component_terminal.py")
 
 function ConvertTo-PsLiteral {
     param([Parameter(Mandatory = $true)][string]$Value)
@@ -136,7 +136,7 @@ try {
         $recoveryCommand = @(
             $PythonBin,
             "-u",
-            (Join-Path $ProjectDir "launch_component_terminal.py"),
+            (Join-Path $ProjectDir "src\launch_component_terminal.py"),
             "--backend", "windows",
             "--title", "$replicaId-recovered"
         ) + $serverCommand

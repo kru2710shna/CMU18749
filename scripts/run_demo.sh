@@ -16,7 +16,7 @@ set -euo pipefail
 
 HEARTBEAT_FREQ="${1:-1}"
 SESSION_NAME="m1-demo"
-SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/src" && pwd)"
+SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../src" && pwd)"
 PORT=5000
 
 if ! command -v tmux &> /dev/null; then

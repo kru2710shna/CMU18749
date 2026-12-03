@@ -34,7 +34,7 @@ if ! command -v tmux >/dev/null 2>&1; then
     exit 1
 fi
 
-PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 SESSION_NAME="${SESSION_NAME:-m5-local}"
 HEARTBEAT_FREQ="${HEARTBEAT_FREQ:-1}"
@@ -54,7 +54,7 @@ if tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
 fi
 
 "$PYTHON_BIN" -m py_compile "$PROJECT_DIR"/src/*.py \
-    "$PROJECT_DIR"/launch_component_terminal.py
+    "$PROJECT_DIR"/src/launch_component_terminal.py
 
 # Put a safely shell-quoted argv in the global REPLY variable.
 shell_join() {
@@ -139,7 +139,7 @@ for replica_num in 1 2 3; do
     replica_port="$((REPLICA_BASE_PORT + replica_num))"
     server_command "$replica_num"
     recovery_command=(
-        "$PYTHON_BIN" -u "$PROJECT_DIR/launch_component_terminal.py"
+        "$PYTHON_BIN" -u "$PROJECT_DIR/src/launch_component_terminal.py"
         --backend tmux
         --tmux-session "$SESSION_NAME"
         --title "$replica_id-recovered"

@@ -90,16 +90,16 @@ ports, so it does not interfere with the normal demo ports.
 
 ```text
 # Windows (PowerShell/cmd), macOS, or Linux
-python run_m5_local.py --mode active
-python run_m5_local.py --mode passive
+python scripts/run_m5_local.py --mode active
+python scripts/run_m5_local.py --mode passive
 
 # Concise automated verification
-python run_m5_local.py --mode active --quiet
-python run_m5_local.py --mode passive --quiet
+python scripts/run_m5_local.py --mode active --quiet
+python scripts/run_m5_local.py --mode passive --quiet
 
 # Exercise a different first victim / initial passive primary
-python run_m5_local.py --mode active --first-fault S3 --quiet
-python run_m5_local.py --mode passive --first-fault S3 --quiet
+python scripts/run_m5_local.py --mode active --first-fault S3 --quiet
+python scripts/run_m5_local.py --mode passive --first-fault S3 --quiet
 
 # Focused protocol/RM/GFD/LFD regression tests
 python -m unittest discover -s tests -v
@@ -123,8 +123,8 @@ servers in replacement terminals so their logs do not appear in an LFD pane.
 On macOS, Linux, or WSL with tmux installed:
 
 ```text
-bash run_m5_tmux.sh active
-bash run_m5_tmux.sh passive 3   # launch S3 first as passive primary
+bash scripts/run_m5_tmux.sh active
+bash scripts/run_m5_tmux.sh passive 3   # launch S3 first as passive primary
 ```
 
 The tmux session contains four windows: `infrastructure`, `detectors`,
@@ -138,14 +138,14 @@ tmux kill-session -t m5-local
 On Windows PowerShell:
 
 ```powershell
-.\run_m5_windows.ps1 -Mode active
-.\run_m5_windows.ps1 -Mode passive -PrimaryReplica 3
+.\scripts\run_m5_windows.ps1 -Mode active
+.\scripts\run_m5_windows.ps1 -Mode passive -PrimaryReplica 3
 ```
 
 If local script execution is disabled, use the one-time invocation:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\run_m5_windows.ps1 -Mode active
+powershell -ExecutionPolicy Bypass -File .\scripts\run_m5_windows.ps1 -Mode active
 ```
 
 PowerShell opens a titled console for every component. Keep the original
@@ -172,21 +172,21 @@ Python 3; tmux is not required. Replace `python` with `python3` where needed.
 On the sacred machine:
 
 ```text
-python run_m5_device.py sacred active
-# or: python run_m5_device.py sacred passive
+python scripts/run_m5_device.py sacred active
+# or: python scripts/run_m5_device.py sacred passive
 ```
 
 On replica machines 1, 2, and 3, respectively:
 
 ```text
-python run_m5_device.py replica 1 active <SACRED_IP>
-python run_m5_device.py replica 2 active <SACRED_IP>
-python run_m5_device.py replica 3 active <SACRED_IP>
+python scripts/run_m5_device.py replica 1 active <SACRED_IP>
+python scripts/run_m5_device.py replica 2 active <SACRED_IP>
+python scripts/run_m5_device.py replica 3 active <SACRED_IP>
 ```
 
 Use `passive` in all four commands for the passive demo. The default ports are
 RM 6100, GFD 6000, and replicas 5001-5003; every timing and port has a named
-command-line option shown by `python run_m5_device.py <role> --help`.
+command-line option shown by `python scripts/run_m5_device.py <role> --help`.
 
 Demo sequence:
 
@@ -285,15 +285,15 @@ You need four devices on the same network, all on the same branch of this repo, 
 **1. On the sacred machine,** start the RM and GFD. Use `active` or `passive`. The script prints the IP address the other devices need.
 
 ```text
-./run_device_M4.sh sacred active
+./scripts/run_device_M4.sh sacred active
 ```
 
 **2. On each replica machine,** start its LFD, using the number for that machine and the sacred machine's IP:
 
 ```text
-./run_device_M4.sh replica 1 active <SACRED_IP>
-./run_device_M4.sh replica 2 active <SACRED_IP>
-./run_device_M4.sh replica 3 active <SACRED_IP>
+./scripts/run_device_M4.sh replica 1 active <SACRED_IP>
+./scripts/run_device_M4.sh replica 2 active <SACRED_IP>
+./scripts/run_device_M4.sh replica 3 active <SACRED_IP>
 ```
 
 **3. Launch the replicas.** Their commands are already typed into their panes. Press `Enter` in the S1 pane, then S2, then S3. In passive mode, the first one started becomes the primary, so no replica is hard-coded as primary.
@@ -449,13 +449,14 @@ project/
     log_utils.py
     global_fault_detector.py
     replication_manager.py
-  run_demo.sh
-  run_device_M4.sh
-  run_m5_local.py
-  run_m5_device.py
-  run_m5_tmux.sh
-  run_m5_windows.ps1
-  launch_component_terminal.py
+    launch_component_terminal.py
+  scripts/
+    run_demo.sh
+    run_device_M4.sh
+    run_m5_local.py
+    run_m5_device.py
+    run_m5_tmux.sh
+    run_m5_windows.ps1
   tests/
     test_m5_recovery.py
   README.md
@@ -472,13 +473,13 @@ project/
 | `log_utils.py` | Provides consistent timestamped, color-coded terminal logging. |
 | `global_fault_detector.py` | Runs the GFD: tracks membership and informs the RM and clients. |
 | `replication_manager.py` | Runs the RM: decides which replicas are ready and which is primary. |
-| `run_demo.sh` | Launches the Milestone 1 demo in one tmux window (single laptop). |
-| `run_device_M4.sh` | Starts one device's share of the Milestone 4 system (separate devices). |
-| `run_m5_local.py` | Runs and verifies all active/passive Milestone 5 fault scenarios in one terminal. |
-| `run_m5_device.py` | Starts one physical machine's Milestone 5 processes in one cross-platform console. |
-| `run_m5_tmux.sh` | Runs the local M5 system with isolated tmux panes/windows. |
-| `run_m5_windows.ps1` | Runs the local M5 system with one Windows console per component. |
-| `launch_component_terminal.py` | Keeps recovered replicas isolated in replacement terminals while preserving idempotent recovery. |
+| `scripts/run_demo.sh` | Launches the Milestone 1 demo in one tmux window (single laptop). |
+| `scripts/run_device_M4.sh` | Starts one device's share of the Milestone 4 system (separate devices). |
+| `scripts/run_m5_local.py` | Runs and verifies all active/passive Milestone 5 fault scenarios in one terminal. |
+| `scripts/run_m5_device.py` | Starts one physical machine's Milestone 5 processes in one cross-platform console. |
+| `scripts/run_m5_tmux.sh` | Runs the local M5 system with isolated tmux panes/windows. |
+| `scripts/run_m5_windows.ps1` | Runs the local M5 system with one Windows console per component. |
+| `src/launch_component_terminal.py` | Keeps recovered replicas isolated in replacement terminals while preserving idempotent recovery. |
 | `tests/test_m5_recovery.py` | Unit coverage for recovery messages, RM decisions, GFD relay, and idempotent launches. |
 
 ### Development mode: one laptop
@@ -486,8 +487,8 @@ project/
 Fastest option — run the tmux demo script from the repo root (opens all 5 processes in one window):
 
 ```text
-./run_demo.sh          # heartbeat_freq defaults to 1 second
-./run_demo.sh 0.5      # re-demo with a different heartbeat_freq
+./scripts/run_demo.sh          # heartbeat_freq defaults to 1 second
+./scripts/run_demo.sh 0.5      # re-demo with a different heartbeat_freq
 ```
 
 Or run manually in five terminals:
