@@ -25,7 +25,6 @@ project/
     log_utils.py              # timestamped, color-coded console logging
   scripts/run_demo.sh         # tmux script: launches S1+LFD1+C1+C2+C3 in one window
   README.md                   # milestone spec/checklist (already existed)
-  The-Project.txt             # full semester project spec (already existed)
 ```
 
 ## Design decisions worth knowing
